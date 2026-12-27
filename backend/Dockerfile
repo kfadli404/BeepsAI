@@ -1,4 +1,4 @@
-# Backend Beeps AI: FastAPI + Playwright (Chromium) untuk Google Cloud Run
+# Backend SigiMerek: FastAPI + Playwright (Chromium) untuk Google Cloud Run
 FROM mcr.microsoft.com/playwright/python:v1.49.1-jammy
 
 WORKDIR /srv/backend

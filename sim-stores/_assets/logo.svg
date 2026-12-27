@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 80" width="320" height="80" role="img" aria-label="Glowra Botanica (logo fiktif)">
+  <circle cx="40" cy="40" r="32" fill="#2f6b4f"/>
+  <path d="M40 18c-12 8-16 20-10 32 6-2 12-6 14-14 2-8 0-14-4-18z" fill="#c7efd8"/>
+  <path d="M40 22v38" stroke="#2f6b4f" stroke-width="2.5" fill="none"/>
+  <text x="86" y="40" font-family="Georgia, 'Times New Roman', serif" font-size="30" font-weight="700" fill="#1f4d39">Glowra</text>
+  <text x="86" y="64" font-family="Georgia, 'Times New Roman', serif" font-size="20" letter-spacing="4" fill="#5a8f74">BOTANICA</text>
+</svg>

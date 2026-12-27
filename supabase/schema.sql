@@ -29,6 +29,8 @@ create table if not exists agent_runs (
   id uuid primary key default gen_random_uuid(),
   brand_id uuid references brands(id) on delete set null,
   instruction text not null,
+  run_number serial,
+  summary jsonb,
   status text not null default 'RUNNING'
     check (status in ('RUNNING','COMPLETED','FAILED')),
   is_replay boolean not null default false,
@@ -57,8 +59,9 @@ create table if not exists findings (
   run_id uuid not null references agent_runs(id) on delete cascade,
   host text not null,
   status text not null
-    check (status in ('WHITELISTED_AUTO','AWAITING_HITL','UNREACHABLE',
+    check (status in ('WHITELISTED_AUTO','OFFICIAL','AWAITING_HITL','UNREACHABLE',
                       'SAFE','APPROVED_TAKEDOWN','MARKED_PARTNER','DISMISSED')),
+  details jsonb,
   risk_score integer check (risk_score between 0 and 100),
   reasons jsonb,
   screenshot_path text,

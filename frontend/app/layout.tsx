@@ -1,31 +1,19 @@
+import "@fontsource-variable/inter";
+import "@fontsource-variable/space-grotesk";
 import "./globals.css";
-import Link from "next/link";
+import Header from "@/components/Header";
 
-export const metadata = { title: "Beeps AI", description: "Asisten AI pemburu situs tiruan merek lokal" };
-
-const nav = [
-  ["/", "Beranda"],
-  ["/dashboard", "Patroli"],
-  ["/review", "Review"],
-  ["/inbox", "Inbox"],
-  ["/brand", "Brand Vault"],
-];
+export const metadata = {
+  title: "Beeps AI",
+  description: "Asisten AI pemburu situs tiruan merek lokal — demo simulasi, laporan wajib disetujui manusia.",
+};
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="id">
-      <body className="min-h-screen bg-slate-50 text-slate-900">
-        <header className="border-b bg-white">
-          <nav className="mx-auto flex max-w-5xl gap-4 p-4 text-sm">
-            <span className="font-bold">Beeps AI</span>
-            {nav.map(([href, label]) => (
-              <Link key={href} href={href} className="text-slate-600 hover:text-slate-900">
-                {label}
-              </Link>
-            ))}
-          </nav>
-        </header>
-        <main className="mx-auto max-w-5xl p-4">{children}</main>
+      <body className="min-h-screen bg-page font-sans text-ink">
+        <Header />
+        <main className="mx-auto max-w-[1340px] px-5 pb-20 pt-10 sm:px-8">{children}</main>
       </body>
     </html>
   );

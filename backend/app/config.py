@@ -10,6 +10,12 @@ class Settings(BaseSettings):
     supabase_service_key: str = ""
     gemini_api_key: str = ""
 
+    # "demo" = pemindai tiruan (tanpa AI, skor tertulis di demo_runner.py)
+    # "live" = agen Gemini buatan Anggota 3 (app/agent/runner.py)
+    agent_mode: str = "demo"
+    # Host toko simulasi yang menjadi situs resmi (pembanding).
+    official_host: str = "glowra-official"
+
     # Host toko simulasi (basis URL, tanpa slash di akhir).
     sim_base_url: str = "http://localhost:8000/sim"
     # Daftar izin ketat anti-SSRF: hanya 6 situs simulasi milik tim.
@@ -26,6 +32,10 @@ class Settings(BaseSettings):
     @property
     def allowed_hosts(self) -> set[str]:
         return {h.strip() for h in self.allowed_scan_hosts.split(",") if h.strip()}
+
+    @property
+    def allowed_hosts_ordered(self) -> list[str]:
+        return [h.strip() for h in self.allowed_scan_hosts.split(",") if h.strip()]
 
     @property
     def cors_list(self) -> list[str]:
