@@ -9,6 +9,8 @@ class Settings(BaseSettings):
     supabase_url: str = ""
     supabase_service_key: str = ""
     gemini_api_key: str = ""
+    ai_service_url: str = ""
+    ai_service_api_key: str = ""
 
     # "demo" = pemindai tiruan (tanpa AI, skor tertulis di demo_runner.py)
     # "live" = agen Gemini buatan Anggota 3 (app/agent/runner.py)
