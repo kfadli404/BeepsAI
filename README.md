@@ -1,15 +1,26 @@
-# Panduan Menjalankan Beeps AI (lokal)
+# Panduan Menjalankan Beeps AI (Lokal & Cloud Run)
 
-Panduan ini untuk menjalankan Beeps AI di komputer sendiri (Windows). Semua data yang dipakai fiktif (sintetis).
+Panduan ini untuk menjalankan **Beeps AI** di komputer sendiri (Windows PowerShell). Aplikasi ini memiliki dua mode demo:
+- **Beranda (`http://localhost:3000`)**: Demo simulasi 6 toko fiktif (*synthetic data*) + alur persetujuan manusia (HITL) + kotak masuk simulasi.
+- **Patroli Web (`http://localhost:3000/patroli-web`)**: Demo pemindaian internet sungguhan untuk brand apa pun melalui **AI Service** (lokal atau Google Cloud Run).
+
+---
 
 ## Prasyarat
 
 | Alat | Versi | Catatan |
 |---|---|---|
-| Python | **3.12** | Python 3.13 ke atas belum punya paket siap pakai untuk beberapa pustaka |
-| Node.js | 20 ke atas | untuk frontend |
-| Git | terbaru | |
-| Akun Supabase | gratis | minta akses ke project tim |
+| Python | **3.12** | Python 3.13+ belum memiliki wheel siap pakai untuk beberapa paket. Install cepat: `winget install Python.Python.3.12` |
+| Node.js | 20 ke atas | Untuk frontend Next.js |
+| Git | Terbaru | |
+| Akun Supabase | Gratis | Minta akses project tim atau buat project baru |
+
+> **Khusus Windows PowerShell (sekali saja):** jika perintah `npm` atau `.venv\Scripts\activate` diblokir oleh Execution Policy, jalankan dulu:
+> ```powershell
+> Set-ExecutionPolicy -Scope CurrentUser -ExecutionPolicy RemoteSigned
+> ```
+
+---
 
 ## 1. Ambil kode
 
@@ -18,13 +29,23 @@ git clone https://github.com/kfadli404/BeepsAI.git
 cd BeepsAI
 ```
 
-## 2. Siapkan database (sekali saja per project Supabase)
+---
 
-1. Buka Supabase, lalu **SQL Editor**.
-2. Jalankan isi `supabase/schema.sql`.
-3. Jika database dibuat dari versi lama schema, jalankan juga `supabase/migration_002.sql`.
+## 2. Siapkan database Supabase (sekali saja per project)
 
-## 3. Backend (terminal 1)
+1. Buka Supabase Dashboard → **SQL Editor**.
+2. Jalankan isi [supabase/schema.sql](supabase/schema.sql).
+3. Jika database dibuat dari versi lama schema, jalankan juga [supabase/migration_002.sql](supabase/migration_002.sql).
+4. **Wajib untuk project Supabase baru** (agar `service_role` tidak terkena error `permission denied for table brands`):
+   ```sql
+   GRANT USAGE ON SCHEMA public TO service_role;
+   GRANT ALL PRIVILEGES ON ALL TABLES IN SCHEMA public TO service_role;
+   GRANT ALL PRIVILEGES ON ALL SEQUENCES IN SCHEMA public TO service_role;
+   ```
+
+---
+
+## 3. Setup Backend (`backend/`)
 
 ```powershell
 cd backend
@@ -35,65 +56,126 @@ playwright install chromium
 copy .env.example .env
 ```
 
-Buka `backend\.env`, isi `SUPABASE_URL` dan `SUPABASE_SERVICE_KEY` (Supabase, Settings, API Keys, **secret key**).
+Buka `backend\.env`, lalu isi minimal:
+- `SUPABASE_URL`: Project URL dari Supabase (**tanpa** `/rest/v1/`, contoh: `https://xxxx.supabase.co`).
+- `SUPABASE_SERVICE_KEY`: **Secret key** (`sb_secret_...`) atau legacy `service_role` key dari **Project Settings → API Keys**.
+- `AGENT_MODE`:
+  - `demo` — memakai skor demo tanpa kuota Gemini.
+  - `live` — memakai penilaian multimodal Gemini AI.
+- Jika memakai `AGENT_MODE=live`, isi salah satu:
+  - **Pakai AI Service di Google Cloud Run (disarankan untuk tim)**: isi `AI_SERVICE_URL` dengan URL Cloud Run tim + `AI_SERVICE_API_KEY` (jika diaktifkan). Tidak perlu isi `GEMINI_API_KEY` di laptop masing-masing.
+  - **Atau panggil Gemini langsung dari backend**: isi `GEMINI_API_KEY` dan kosongkan `AI_SERVICE_URL`.
 
-> **Rahasia:** `.env` tidak boleh di-commit dan kunci tidak boleh dikirim lewat chat atau grup. Jika kunci bocor, buat yang baru di Supabase lalu hapus yang lama.
+> **Keamanan:** Jangan pernah men-commit file `.env` atau `.env.local` dan jangan kirim API key lewat grup publik.
 
-Jalankan server:
+---
+
+## 4. Setup Frontend (`frontend/`)
 
 ```powershell
-uvicorn app.main:app --reload --port 8000
-```
-
-Cek: <http://127.0.0.1:8000/health> menampilkan `{"ok":true}`.
-
-## 4. Frontend (terminal 2)
-
-```powershell
-cd frontend
+cd ..\frontend
 npm install
-npm run dev
+copy .env.example .env.local
 ```
 
-Buka <http://localhost:3000>.
-
-Jika pesan "Tidak dapat terhubung ke backend" muncul padahal backend jalan, buat `frontend\.env.local`:
-
-```
+Buka `frontend\.env.local` dan sesuaikan:
+```env
 NEXT_PUBLIC_API_BASE=http://127.0.0.1:8000
+# Isi dengan URL Google Cloud Run tim, atau http://127.0.0.1:8001 jika menjalankan ai-service di lokal
+NEXT_PUBLIC_AI_SERVICE_URL=http://127.0.0.1:8001
 ```
 
-lalu restart `npm run dev`.
+---
 
-## 5. Coba alurnya
+## 5. Setup AI Service Lokal (`ai-service/`) — Opsional
 
+Langkah ini **hanya perlu** jika kamu ingin menjalankan atau mengembangkan `ai-service` secara lokal di port `8001` (tidak perlu jika sudah memakai URL Google Cloud Run tim):
+
+```powershell
+cd ..\ai-service
+copy .env.example .env
+```
+
+Isi `ai-service\.env`:
+- `GEMINI_API_KEY`: API key Gemini (model bawaan `gemini-3.5-flash-lite`).
+- `SERPER_API_KEY` *(opsional, sangat disarankan)*: API key gratis dari [serper.dev](https://serper.dev) untuk hasil Google SERP yang jauh lebih lengkap.
+- `AI_SERVICE_API_KEY` *(opsional)*: kosongkan di lokal, atau isi token rahasia untuk proteksi di Cloud Run.
+
+Panduan deploy `ai-service` ke Google Cloud Run tersedia di [ai-service/README.md](ai-service/README.md).
+
+---
+
+## 6. Menjalankan Aplikasi
+
+### Cara cepat (1 perintah dari root `BeepsAI`)
+
+- **Jika memakai AI Service di Google Cloud Run** (hanya menyalakan Backend `8000` + Frontend `3000`):
+  ```powershell
+  .\start-dev.ps1 -NoAiService
+  ```
+- **Jika menjalankan semua service di lokal** (Backend `8000` + AI Service `8001` + Frontend `3000`):
+  ```powershell
+  .\start-dev.ps1
+  ```
+
+### Cara manual (terminal terpisah)
+
+- **Terminal 1 (Backend — port 8000):**
+  ```powershell
+  cd backend
+  .\.venv\Scripts\uvicorn.exe app.main:app --reload --port 8000
+  ```
+- **Terminal 2 (Frontend — port 3000):**
+  ```powershell
+  cd frontend
+  npm run dev
+  ```
+- **Terminal 3 (AI Service lokal — port 8001, opsional):**
+  ```powershell
+  cd ai-service
+  ..\backend\.venv\Scripts\uvicorn.exe app.main:app --reload --port 8001
+  ```
+
+### Cek alamat lokal
+- Frontend (Demo simulasi): <http://localhost:3000>
+- Frontend (Patroli Web internet langsung): <http://localhost:3000/patroli-web>
+- Backend health check: <http://127.0.0.1:8000/health> → `{"ok":true}`
+- AI Service Swagger (jika run lokal): <http://127.0.0.1:8001/docs>
+
+---
+
+## 7. Coba alurnya
+
+### A. Demo simulasi (Beranda)
 1. Klik **Mulai pemindaian** dan tunggu empat langkah selesai.
-2. Buka **Hasil deteksi**. Hasil yang diharapkan: promo-cod (96), flashsale (89), surabaya (63), satu mitra terverifikasi, dan satu situs gagal diakses (HTTP 503).
-3. Buka temuan, lalu **Laporkan**. Laporan masuk ke **Kotak masuk** (simulasi, tidak dikirim ke pihak luar).
+2. Buka **Hasil deteksi**. Di mode `demo`, hasil yang diharapkan: `promo-cod` (96), `flashsale` (89), `surabaya` (63), satu mitra terverifikasi, satu situs resmi, dan satu situs gagal diakses (HTTP 503).
+3. Buka temuan, lalu klik **Laporkan**. Laporan masuk ke **Kotak masuk** (simulasi, tidak dikirim ke pihak luar).
 4. **Atur ulang demo** mengembalikan data ke awal.
 
-## Mode agen
+### B. Patroli Web Langsung (`/patroli-web`)
+1. Buka menu **Patroli Web** di header (<http://localhost:3000/patroli-web>).
+2. Klik **Isi contoh HMNS** atau masukkan nama merek & URL situs resmi apa pun.
+3. Klik **Mulai Patroli Web** untuk menjalankan discovery (Google SERP / Bing / typosquat live DNS / `crt.sh`), safe crawler Playwright, dan analisis multimodal Gemini (teks + screenshot).
 
-| `AGENT_MODE` | Perilaku |
-|---|---|
-| `demo` (bawaan) | Robot browser membaca 6 situs simulasi sungguhan, tetapi skor risiko **dibuat skrip, bukan AI**. Tidak memakai kuota Gemini. |
-| `live` | Memakai agen Gemini (`backend/app/agent/runner.py`). Perlu `GEMINI_API_KEY`. Dibatasi 3 pemindaian per jam. |
+---
 
-## Batasan keamanan (sesuai PRD)
+## Batasan keamanan
 
-- AI hanya boleh memindai 6 host dalam daftar izin (`ALLOWED_SCAN_HOSTS`), bukan internet bebas.
-- Laporan takedown tanpa token persetujuan satu kali dari manusia ditolak server dengan HTTP 403.
-- Laporan hanya masuk ke Kotak masuk di dalam aplikasi.
-- Setiap halaman simulasi memuat banner "HALAMAN SIMULASI DATA SINTETIS".
+- **Mode simulasi (`backend/`)**: hanya boleh memindai 6 host dalam daftar izin (`ALLOWED_SCAN_HOSTS`). Laporan takedown tanpa token persetujuan satu kali dari manusia ditolak dengan HTTP 403 dan hanya masuk ke Kotak masuk simulasi.
+- **Mode Patroli Web (`ai-service/`)**: dilindungi SSRF guard berbasis IP publik (memblokir `localhost`, IP private, dan metadata cloud) serta opsi proteksi `X-API-Key`.
+
+---
 
 ## Masalah umum
 
 | Gejala | Penyebab dan solusi |
 |---|---|
-| `npm` diblokir PowerShell | `Set-ExecutionPolicy -Scope CurrentUser -ExecutionPolicy RemoteSigned` |
-| `pip install` gagal membangun `greenlet` atau `pydantic-core` | Python terlalu baru. Pakai Python 3.12 (`py -3.12 -m venv .venv`) |
-| `uvicorn` tidak dikenali | venv belum aktif. Jalankan `.venv\Scripts\activate` |
-| `supabase_url is required` | Nilai ditulis di `.env.example`, bukan `.env` |
-| `Invalid API key` | Kunci salah atau kosong di `.env`, atau paket `supabase` lama. `pip install -U supabase` |
-| Pemindaian gagal, `NotImplementedError` | Pastikan `services/screenshot.py` versi terbaru (`git pull`) dan jalankan `playwright install chromium` |
-| `Internal Server Error` di `/api/...` | Lihat terminal backend untuk traceback |
+| `npm` atau `.venv\Scripts\activate` diblokir PowerShell | Jalankan `Set-ExecutionPolicy -Scope CurrentUser -ExecutionPolicy RemoteSigned` |
+| `pip install` gagal membangun `greenlet` atau `pydantic-core` | Versi Python terlalu baru (3.13/3.14). Gunakan Python 3.12 (`py -3.12 -m venv .venv`) |
+| `uvicorn` tidak dikenali | Venv belum aktif. Gunakan `.\.venv\Scripts\uvicorn.exe ...` atau jalankan `.venv\Scripts\activate` |
+| `PGRST125: Invalid path specified in request URL` | `SUPABASE_URL` di `backend\.env` ada tambahan `/rest/v1/`. Hapus sehingga hanya `https://xxxx.supabase.co` |
+| `42501: permission denied for table brands` | Jalankan query `GRANT` untuk `service_role` di Supabase SQL Editor (lihat Langkah 2) |
+| `Invalid API key` Supabase | Kunci salah/kosong di `backend\.env`, atau paket `supabase` lama (`pip install -U supabase`) |
+| `404 Not Found` saat hit `/v1/patrol` di port `8001` | `uvicorn` dijalankan dari folder `backend`, bukan `ai-service`. Pindah ke `cd ai-service` lalu jalankan ulang |
+| `Failed to fetch` di halaman `/patroli-web` | Cek `NEXT_PUBLIC_AI_SERVICE_URL` di `frontend\.env.local`, pastikan mengarah ke URL Cloud Run atau port `8001` yang aktif, lalu restart `npm run dev` |
+| Pemindaian gagal, `NotImplementedError` | Pastikan sudah menjalankan `playwright install chromium` di dalam `.venv` |

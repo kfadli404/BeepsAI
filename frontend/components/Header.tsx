@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 
 const NAV = [
   { href: "/", label: "Beranda", match: (p: string) => p === "/" || p.startsWith("/scan") || p.startsWith("/hasil") },
+  { href: "/patroli-web", label: "Patroli Web", match: (p: string) => p.startsWith("/patroli-web") },
   { href: "/tinjauan", label: "Tinjauan", match: (p: string) => p.startsWith("/tinjauan") || p.startsWith("/temuan") },
   { href: "/kotak-masuk", label: "Kotak masuk", match: (p: string) => p.startsWith("/kotak-masuk") },
   { href: "/merek", label: "Merek", match: (p: string) => p.startsWith("/merek") },
