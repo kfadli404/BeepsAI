@@ -1,8 +1,12 @@
 # Panduan Menjalankan Beeps AI (Lokal & Cloud Run)
 
-Panduan ini untuk menjalankan **Beeps AI** di komputer sendiri (Windows PowerShell). Aplikasi ini memiliki dua mode demo:
-- **Beranda (`http://localhost:3000`)**: Demo simulasi 6 toko fiktif (*synthetic data*) + alur persetujuan manusia (HITL) + kotak masuk simulasi.
-- **Patroli Web (`http://localhost:3000/patroli-web`)**: Demo pemindaian internet sungguhan untuk brand apa pun melalui **AI Service** (lokal atau Google Cloud Run).
+**Beeps AI — One Beep Ahead.** Aplikasi untuk memeriksa kemiripan nama domain (tautan tiruan) terhadap situs resmi sebuah merek. Panduan ini untuk menjalankannya di komputer sendiri (Windows PowerShell). Ada dua bagian:
+- **Aplikasi utama (`http://localhost:3000`)**: Pindai Gratis, Advanced Search (sampai 100 domain), Tinjauan, Laporan, dan Paket Bukti PDF. Aplikasi **tidak membuka situs** yang diperiksa. Akun, merek, riwayat, dan laporan disimpan di **browser (localStorage)**, jadi **tidak perlu database**. Tampilan responsif untuk desktop dan mobile.
+- **Patroli Web (`http://localhost:3000/patroli-web`)**: Demo pemindaian internet sungguhan untuk merek apa pun melalui **AI Service** (lokal atau Google Cloud Run). Bagian ini opsional dan butuh kunci Gemini.
+
+**Aturan skor (maks 100):** di luar daftar resmi +60, nama mirip/tertanam +20, domain resmi tersisip +10, karakter internasional +10. Skor 60 ke atas masuk antrean Tinjauan (80+ prioritas tinggi, 60–79 prioritas sedang).
+
+> **Mau cepat?** Untuk aplikasi utama cukup Bagian 1, 3 (backend), dan 4 (frontend). Bagian 2 (Supabase) hanya untuk fitur lama dan boleh dilewati.
 
 ---
 
@@ -13,7 +17,7 @@ Panduan ini untuk menjalankan **Beeps AI** di komputer sendiri (Windows PowerShe
 | Python | **3.12** | Python 3.13+ belum memiliki wheel siap pakai untuk beberapa paket. Install cepat: `winget install Python.Python.3.12` |
 | Node.js | 20 ke atas | Untuk frontend Next.js |
 | Git | Terbaru | |
-| Akun Supabase | Gratis | Minta akses project tim atau buat project baru |
+| Akun Supabase | Gratis | **Opsional**, hanya untuk fitur simulasi lama. Tidak dibutuhkan aplikasi utama |
 
 > **Khusus Windows PowerShell (sekali saja):** jika perintah `npm` atau `.venv\Scripts\activate` diblokir oleh Execution Policy, jalankan dulu:
 > ```powershell
@@ -31,7 +35,9 @@ cd BeepsAI
 
 ---
 
-## 2. Siapkan database Supabase (sekali saja per project)
+## 2. Siapkan database Supabase — Opsional (fitur simulasi lama)
+
+Lewati bagian ini jika hanya memakai aplikasi utama.
 
 1. Buka Supabase Dashboard → **SQL Editor**.
 2. Jalankan isi [supabase/schema.sql](supabase/schema.sql).
@@ -56,7 +62,7 @@ playwright install chromium
 copy .env.example .env
 ```
 
-Buka `backend\.env`, lalu isi minimal:
+Aplikasi utama langsung jalan tanpa mengisi `.env`. Isi `backend\.env` hanya jika memakai fitur lama atau AI Service:
 - `SUPABASE_URL`: Project URL dari Supabase (**tanpa** `/rest/v1/`, contoh: `https://xxxx.supabase.co`).
 - `SUPABASE_SERVICE_KEY`: **Secret key** (`sb_secret_...`) atau legacy `service_role` key dari **Project Settings → API Keys**.
 - `AGENT_MODE`:
@@ -137,20 +143,24 @@ Panduan deploy `ai-service` ke Google Cloud Run tersedia di [ai-service/README.m
   ```
 
 ### Cek alamat lokal
-- Frontend (Demo simulasi): <http://localhost:3000>
-- Frontend (Patroli Web internet langsung): <http://localhost:3000/patroli-web>
+- Aplikasi utama: <http://localhost:3000>
+- Patroli Web (internet langsung): <http://localhost:3000/patroli-web>
 - Backend health check: <http://127.0.0.1:8000/health> → `{"ok":true}`
+- API skor domain (Swagger): <http://127.0.0.1:8000/docs> → `POST /api/domain/scan` dan `/api/domain/bulk`
 - AI Service Swagger (jika run lokal): <http://127.0.0.1:8001/docs>
+
+**Uji cepat backend:** `cd backend` lalu `python tests/test_domain_score.py` (8 tes harus PASS).
 
 ---
 
 ## 7. Coba alurnya
 
-### A. Demo simulasi (Beranda)
-1. Klik **Mulai pemindaian** dan tunggu empat langkah selesai.
-2. Buka **Hasil deteksi**. Di mode `demo`, hasil yang diharapkan: `promo-cod` (96), `flashsale` (89), `surabaya` (63), satu mitra terverifikasi, satu situs resmi, dan satu situs gagal diakses (HTTP 503).
-3. Buka temuan, lalu klik **Laporkan**. Laporan masuk ke **Kotak masuk** (simulasi, tidak dikirim ke pihak luar).
-4. **Atur ulang demo** mengembalikan data ke awal.
+### A. Aplikasi utama
+1. Di beranda, isi **Domain resmi** `ronastudio.id` dan **Tautan** `ronastudio-promo.id`, klik **Pindai Gratis**. Hasil yang diharapkan: **80/100 · Prioritas tinggi**.
+2. Klik **Daftar gratis**, buat akun lokal, lalu **Siapkan merek** (nama, situs resmi, harga acuan, mitra, kata kunci).
+3. Klik **Advanced Search**, tempel beberapa domain (satu per baris), lalu **Mulai pemeriksaan**.
+4. Buka **Tinjauan**, pilih temuan, lalu **Laporkan situs**, **Tandai mitra**, atau **Abaikan**.
+5. Buka **Laporan** → **Paket bukti PDF** → **Cetak / Simpan PDF**. Laporan ini **simulasi dan hanya tersimpan di perangkat**, bukan laporan resmi ke pihak berwajib.
 
 ### B. Patroli Web Langsung (`/patroli-web`)
 1. Buka menu **Patroli Web** di header (<http://localhost:3000/patroli-web>).
@@ -161,7 +171,8 @@ Panduan deploy `ai-service` ke Google Cloud Run tersedia di [ai-service/README.m
 
 ## Batasan keamanan
 
-- **Mode simulasi (`backend/`)**: hanya boleh memindai 6 host dalam daftar izin (`ALLOWED_SCAN_HOSTS`). Laporan takedown tanpa token persetujuan satu kali dari manusia ditolak dengan HTTP 403 dan hanya masuk ke Kotak masuk simulasi.
+- **Aplikasi utama**: hanya membandingkan teks nama domain, tidak mengakses situs yang diperiksa. Data pengguna tidak meninggalkan browser.
+- **Fitur simulasi lama (`backend/`)**: hanya boleh memindai 6 host dalam daftar izin (`ALLOWED_SCAN_HOSTS`). Laporan takedown tanpa token persetujuan satu kali dari manusia ditolak dengan HTTP 403 dan hanya masuk ke Kotak masuk simulasi.
 - **Mode Patroli Web (`ai-service/`)**: dilindungi SSRF guard berbasis IP publik (memblokir `localhost`, IP private, dan metadata cloud) serta opsi proteksi `X-API-Key`.
 
 ---

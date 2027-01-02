@@ -3,7 +3,7 @@
 @tailwind utilities;
 
 html { -webkit-font-smoothing: antialiased; }
-body { background: #f8f8f7; color: #191b22; }
+body { background: #f1f3f6; color: #191b22; }
 
 @keyframes sweep { to { transform: rotate(360deg); } }
 .radar-sweep { transform-origin: 180px 180px; }

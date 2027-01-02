@@ -8,7 +8,7 @@ from slowapi import _rate_limit_exceeded_handler
 from slowapi.errors import RateLimitExceeded
 
 from app.config import get_settings
-from app.routers import dev, findings, runs, sim, views
+from app.routers import dev, domain, findings, runs, sim, views
 
 app = FastAPI(title="Beeps AI API", version="0.3.0")
 
@@ -25,6 +25,7 @@ app.add_middleware(
 app.include_router(runs.router)
 app.include_router(findings.router)
 app.include_router(views.router)
+app.include_router(domain.router)
 if os.getenv("ENABLE_DEV_ROUTES", "1") == "1":
     app.include_router(dev.router)
 
